@@ -60,7 +60,17 @@ class SyntheticDataset:
 
     @property
     def dt(self) -> float:
-        return float(self.time_grid[-1] / self.n_steps)
+        """Time step of an equally spaced grid."""
+        times = self.simulation.time_grid
+        dt = float((times[-1] - times[0]) / self.n_steps)
+
+        if not np.allclose(np.diff(times), dt, rtol=1e-6, atol=0.0):
+            raise ValueError(
+                "dt is undefined because the time grid "
+                "is not equally spaced."
+            )
+
+        return dt
 
     @property
     def log_returns(self) -> np.ndarray:
