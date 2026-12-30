@@ -1,6 +1,11 @@
 import numpy as np
 from .results import CalibrationResult
 
+# Prices stored as doubles give log returns with rounding noise
+# near 1e-16, so a smaller spread than this carries no volatility.
+MIN_RETURN_SPREAD = 1e-12
+
+
 class GBMCalibrator:
     """Maximum likelihood calibration of GBM from log returns."""
 
@@ -105,7 +110,10 @@ class GBMCalibrator:
             np.var(returns, ddof=0)
         )
 
-        if variance_return <= 0:
+        if (
+            np.ptp(returns) <= MIN_RETURN_SPREAD
+            or variance_return <= 0
+        ):
             raise ValueError(
                 "Cannot estimate positive volatility "
                 "from constant returns."
