@@ -21,6 +21,7 @@ from .core import (
     StochasticModel,
     SimulationEngine,
     EulerMaruyamaModel,
+    JumpDiffusionModel,
 )
 
 from .synthetic import (
@@ -68,6 +69,7 @@ __all__ = [
     "StochasticModel",
     "SimulationEngine",
     "EulerMaruyamaModel",
+    "JumpDiffusionModel",
 
     "SyntheticDataset",
     "SyntheticDataGenerator",

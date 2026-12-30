@@ -109,6 +109,34 @@ print(dataset.log_returns.shape)
 print(dataset.terminal_summary())
 ```
 
+### Simulate an additive jump diffusion
+
+`EulerMaruyamaModel` and `JumpDiffusionModel` attach a
+starting value to a simulator so that `SimulationEngine`
+can run it:
+
+```python
+from stochastic_inference_engine import (
+    JumpDiffusionModel,
+    MertonJumpDiffusion,
+    SimulationEngine,
+)
+
+simulator = MertonJumpDiffusion(
+    mu_func=lambda x, t: -2.0 * x,
+    sigma_func=lambda x, t: 0.3,
+    jump_lambda=1.5,
+    jump_mu=0.0,
+    jump_sigma=0.2,
+)
+
+result = SimulationEngine.run(
+    JumpDiffusionModel(simulator, x0=1.0), config
+)
+
+print(result.terminal_mean())
+```
+
 ### Calibrate a GBM model
 
 ```python
