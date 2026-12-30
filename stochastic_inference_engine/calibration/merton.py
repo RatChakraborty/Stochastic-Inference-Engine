@@ -28,6 +28,24 @@ class MertonCalibrator:
     )
 
     @staticmethod
+    def _default_bounds(gbm_mu, gbm_sigma):
+        """Widen DEFAULT_BOUNDS to leave room around the GBM fit.
+
+        GBM is the Merton model without jumps, so the search
+        region has to contain the GBM estimates.
+        """
+        bounds = np.array(
+            MertonCalibrator.DEFAULT_BOUNDS, dtype=float
+        )
+
+        bounds[0, 0] = min(bounds[0, 0], 2.0 * gbm_mu)
+        bounds[0, 1] = max(bounds[0, 1], 2.0 * gbm_mu)
+        bounds[1, 0] = min(bounds[1, 0], 0.1 * gbm_sigma)
+        bounds[1, 1] = max(bounds[1, 1], 2.0 * gbm_sigma)
+
+        return bounds
+
+    @staticmethod
     def _validate_parameters(
         mu,
         sigma,
@@ -268,7 +286,13 @@ class MertonCalibrator:
         maxiter=1000,
         tail_tolerance=1e-12,
     ) -> CalibrationResult:
-        """Fit all five Merton parameters by bounded MLE."""
+        """Fit all five Merton parameters by bounded MLE.
+
+        Without explicit bounds the fit uses DEFAULT_BOUNDS and
+        widens the mu and sigma intervals when the GBM estimates
+        fall near or outside them. Bounds passed by the caller
+        are used as given.
+        """
 
         returns, dt = GBMCalibrator._validate_returns(
             log_returns, dt
@@ -315,8 +339,15 @@ class MertonCalibrator:
                 "tail_tolerance must be strictly between 0 and 1."
             )
 
+        gbm_fit = GBMCalibrator.fit(returns, dt)
+
+        gbm_mu = gbm_fit.parameters["mu"]
+        gbm_sigma = gbm_fit.parameters["sigma"]
+
         if bounds is None:
-            bounds = MertonCalibrator.DEFAULT_BOUNDS
+            bounds = MertonCalibrator._default_bounds(
+                gbm_mu, gbm_sigma
+            )
 
         bounds = np.asarray(bounds, dtype=float)
 
@@ -339,11 +370,6 @@ class MertonCalibrator:
             )
 
         rng = np.random.default_rng(seed)
-
-        gbm_fit = GBMCalibrator.fit(returns, dt)
-
-        gbm_mu = gbm_fit.parameters["mu"]
-        gbm_sigma = gbm_fit.parameters["sigma"]
 
         lower = bounds[:, 0]
         upper = bounds[:, 1]
