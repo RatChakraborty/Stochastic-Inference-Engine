@@ -318,7 +318,7 @@ class MCMCDiagnostics:
             x, max_lag + 1
         )
 
-        if gamma[0] <= 0:
+        if np.ptp(x) == 0 or gamma[0] <= 0:
             raise ValueError(
                 "Autocorrelation is undefined for a constant chain."
             )

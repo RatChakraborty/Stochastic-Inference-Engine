@@ -47,6 +47,10 @@ class StatisticalEvaluator:
     def summarize(returns) -> ReturnStatistics:
         values = validate_returns(returns).ravel()
 
+        # np.std can round to a tiny nonzero value for equal
+        # inputs, so compare the values themselves.
+        has_spread = np.ptp(values) > 0
+
         return ReturnStatistics(
             n_observations=values.size,
             mean=float(np.mean(values)),
@@ -54,11 +58,11 @@ class StatisticalEvaluator:
             variance=float(np.var(values, ddof=1)),
             skewness=float(skew(values, bias=False))
                 if values.size >= 3
-                and np.std(values) > 0 else 0.0,
+                and has_spread else 0.0,
             excess_kurtosis=float(
                 kurtosis(values, fisher=True, bias=False)
             ) if values.size >= 4
-            and np.std(values) > 0 else 0.0,
+            and has_spread else 0.0,
         )
 
     @staticmethod
@@ -84,6 +88,9 @@ class StatisticalEvaluator:
         centered = values - np.mean(
             values, axis=0, keepdims=True
         )
+
+        # Remove rounding noise left in paths of equal values.
+        centered[:, np.ptp(values, axis=0) == 0] = 0.0
 
         numerator = np.sum(
             centered[:-lag] * centered[lag:]
