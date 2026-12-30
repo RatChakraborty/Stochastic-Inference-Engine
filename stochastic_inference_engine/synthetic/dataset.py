@@ -103,9 +103,19 @@ class SyntheticDataset:
 
     def annualized_volatility(
         self,
-        periods_per_year: int = 252,
+        periods_per_year: int | None = None,
     ) -> float:
-        """Volatility using a specified observation frequency."""
+        """Annualized volatility of the log returns.
+
+        By default the frequency comes from the dataset's own
+        time step, with time measured in years. Pass
+        periods_per_year to use a different frequency.
+        """
+        if periods_per_year is None:
+            return float(
+                np.sqrt(self.variance_log_return() / self.dt)
+            )
+
         if (
             isinstance(periods_per_year, (bool, np.bool_))
             or not isinstance(

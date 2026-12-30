@@ -50,7 +50,7 @@ def main():
 
         print(
             "Annualized log-return volatility:",
-            dataset.annualized_volatility(252),
+            dataset.annualized_volatility(),
         )
 
         print(
