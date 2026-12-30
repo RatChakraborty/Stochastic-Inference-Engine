@@ -75,6 +75,23 @@ class CalibrationResult:
             MappingProxyType(errors),
         )
 
+    def __reduce__(self):
+        # MappingProxyType cannot be pickled, so rebuild the
+        # result from plain dictionaries.
+        return (
+            type(self),
+            (
+                self.model_name,
+                dict(self.parameters),
+                self.log_likelihood,
+                self.n_observations,
+                self.converged,
+                self.method,
+                self.message,
+                dict(self.standard_errors),
+            ),
+        )
+
     @property
     def n_parameters(self) -> int:
         return len(self.parameters)

@@ -37,6 +37,14 @@ class SyntheticDataset:
             MappingProxyType(self.model_parameters.copy()),
         )
 
+    def __reduce__(self):
+        # MappingProxyType cannot be pickled, so rebuild the
+        # dataset from a plain dictionary.
+        return (
+            type(self),
+            (self.simulation, dict(self.model_parameters)),
+        )
+
     @property
     def prices(self) -> np.ndarray:
         """Return simulated asset-price paths."""

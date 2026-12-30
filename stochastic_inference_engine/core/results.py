@@ -102,6 +102,14 @@ class SimulationResult:
             self.values, q, axis=1
         )
 
+    def __reduce__(self):
+        # Pickle drops the read-only flag on arrays. Calling the
+        # constructor again sets it.
+        return (
+            type(self),
+            (self.time_grid, self.values, self.model_name),
+        )
+
     def terminal_mean(self) -> float:
         return float(np.mean(self.values[-1]))
 
