@@ -131,7 +131,9 @@ class ModelComparator:
                 "from ('gbm', 'merton')."
             )
 
-        split = int(values.size * train_fraction)
+        # Products such as 100 * 0.29 fall just below the whole
+        # number, so round off that error before truncating.
+        split = int(round(values.size * train_fraction, 9))
 
         if split < 2 or values.size - split < 2:
             raise ValueError(
