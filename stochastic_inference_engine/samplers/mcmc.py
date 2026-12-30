@@ -1,6 +1,9 @@
 
 from typing import Callable, Tuple
+import warnings
+
 import numpy as np
+from scipy import fft
 
 
 def _positive_int(value, name):
@@ -326,8 +329,13 @@ class MCMCDiagnostics:
         return gamma / gamma[0]
 
     @staticmethod
-    def effective_sample_size(chain, max_lag=100):
+    def effective_sample_size(chain, max_lag=None):
         """Approximate ESS using initial positive paired sums.
+
+        By default the sum may use every lag in the chain and
+        ends at the first nonpositive pair. If max_lag ends the
+        sum earlier, the ESS is too high and a RuntimeWarning
+        is issued.
 
         Intended as a basic diagnostic, not a substitute for
         modern multi-chain convergence diagnostics.
@@ -335,9 +343,20 @@ class MCMCDiagnostics:
         x = np.asarray(chain, dtype=float)
         n = len(x)
 
-        rho = MCMCDiagnostics.autocorrelation(
-            x, min(max_lag, n - 1)
-        )
+        if max_lag is None:
+            max_lag = max(1, n - 1)
+        else:
+            _positive_int(max_lag, "max_lag")
+
+        # Validates the chain and rejects constant input.
+        MCMCDiagnostics.autocorrelation(x, 1)
+
+        # An FFT gives all lags in O(n log n) time.
+        centered = x - np.mean(x)
+        size = fft.next_fast_len(2 * n, real=True)
+        spectrum = fft.rfft(centered, size)
+        gamma = fft.irfft(np.abs(spectrum) ** 2, size)
+        rho = gamma[:min(max_lag, n - 1) + 1] / gamma[0]
 
         tau = 1.0
 
@@ -350,5 +369,14 @@ class MCMCDiagnostics:
                 break
 
             tau += 2 * pair_sum
+        else:
+            if max_lag < n - 1:
+                warnings.warn(
+                    f"Autocorrelation is still positive at "
+                    f"max_lag={max_lag}, so the effective sample "
+                    f"size is overestimated. Increase max_lag.",
+                    RuntimeWarning,
+                    stacklevel=2,
+                )
 
         return float(n / max(1.0, tau))
