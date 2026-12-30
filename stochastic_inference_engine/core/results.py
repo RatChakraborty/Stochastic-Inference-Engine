@@ -62,6 +62,18 @@ class SimulationResult:
         object.__setattr__(self, "time_grid", times)
         object.__setattr__(self, "values", values)
 
+    def __eq__(self, other):
+        # The generated method compares arrays with ==, which
+        # raises for more than one element.
+        if type(other) is not type(self):
+            return NotImplemented
+
+        return (
+            self.model_name == other.model_name
+            and np.array_equal(self.time_grid, other.time_grid)
+            and np.array_equal(self.values, other.values)
+        )
+
     @property
     def terminal_values(self) -> np.ndarray:
         """Values at the final simulation time."""
